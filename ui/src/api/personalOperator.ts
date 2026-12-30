@@ -38,9 +38,12 @@ export const personalOperatorApi = {
     api.post<{ token: string; expiresAt: string }>(`/personal-operator/sessions/${sessionId}/daemon-token`, {}),
   daemonHealth: (baseUrl?: string) => {
     const suffix = baseUrl ? `?baseUrl=${encodeURIComponent(baseUrl)}` : "";
-    return api.get<{ ok: boolean; daemon: Record<string, unknown> }>(`/personal-operator/daemon/health${suffix}`);
+    return api.get<{ ok: boolean; daemon: { auth: "bearer" | "disabled"; desktopMouse: boolean; screenshotCapture: boolean } | null; reason?: "unavailable" | "unrecognized" }>(`/personal-operator/daemon/health${suffix}`);
   },
   runs: () => api.get<PersonalOperatorRun[]>("/personal-operator/runs"),
+  runLocalDemo: () => api.post<PersonalOperatorRun>("/personal-operator/demo", {}),
+  inspectLocalOllamaDemo: () => api.get<{ available: boolean; model: string; reason?: string }>("/personal-operator/demo/ollama"),
+  runLocalOllamaDemo: () => api.post<PersonalOperatorRun>("/personal-operator/demo/ollama", {}),
   createRun: (data: {
     companyId?: string | null;
     prompt: string;

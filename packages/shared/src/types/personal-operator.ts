@@ -48,7 +48,7 @@ export interface PersonalOperatorRun {
   sessionId: string | null;
   companyId: string | null;
   status: PersonalOperatorRunStatus;
-  adapterType: PersonalOperatorAdapterType;
+  adapterType: PersonalOperatorAdapterType | "local_demo" | "local_ollama_demo";
   adapterConfig: Record<string, unknown>;
   prompt: string;
   summary: string | null;

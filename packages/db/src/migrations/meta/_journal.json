@@ -330,6 +330,13 @@
       "when": 1774960197878,
       "tag": "0046_smooth_sentinels",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798673141706,
+      "tag": "0047_personal_operator_tables",
+      "breakpoints": true
     }
   ]
 }

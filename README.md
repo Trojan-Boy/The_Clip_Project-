@@ -94,20 +94,28 @@ curl http://localhost:3100/api/companies
 - **Plugin system** — extensible plugin surfaces for custom integrations, jobs, webhooks, and entity management.
 - **Org chart and task flow** — visual graph surfaces that render even when relationships are partial or cyclic.
 - **Budget and cost tracking** — per-agent token budgets, spend tracking, and auto-pause on budget overrun.
-- **Personal AI Operator** — user-owned assistant at `/personal-ai` for approved company work, browser automation, screenshot vision, and Windows desktop control through a loopback daemon. Disabled by default.
+- **Personal AI Operator** — user-owned profile, company permission records, queued run history, and a persisted deterministic local diagnostic at `/personal-ai`. Model-backed/browser/desktop execution is not yet connected to this queue.
 
 ## Personal AI Operator
 
-The Personal AI Operator lets a local board user delegate company work and desktop tasks to a reasoning adapter. It is **disabled by default** and requires explicit enablement plus per-company allowlisting.
+Personal AI is a scaffold for an explicitly approved personal operator. Its
+profile is disabled by default. A local trusted board session is not a separate
+model-provider login. Selecting an adapter only saves a preference; the
+Personal AI queue has no worker that invokes models or browser/desktop actions.
 
-Capabilities (in priority order):
-1. Paperclip API — company work through existing endpoints
-2. Browser DOM — direct DOM manipulation
-3. Browser accessibility tree — semantic element interaction
-4. Screenshot vision — visual state capture and analysis
-5. Desktop mouse/keyboard — Windows desktop fallback via loopback daemon
+The **Run local diagnostic demo** button executes a fixed synthetic text
+normalization on the local server and persists its real result, explicitly
+identified as `local_demo` rather than an AI model. It uses no company context,
+provider, browser, desktop, or external connection. Other run creation saves
+a queued record and requires the chosen company's read permission; it does not
+claim execution. The optional standalone Windows daemon exposes mouse move,
+click, screenshot and health primitives, but authenticated pairing and
+end-to-end control are not implemented by this page. Health is not proof of
+authentication or device control.
 
-All adapter credentials must use `secret_ref` objects. Raw API keys are rejected at validation.
+See [Personal AI readiness and diagnostic](docs/guides/personal-ai-readiness.md).
+All adapter credentials must use `secret_ref` objects. Raw API keys are rejected
+at validation.
 
 ## Documentation
 
