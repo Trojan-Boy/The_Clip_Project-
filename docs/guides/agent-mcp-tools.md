@@ -21,3 +21,13 @@ The **Connect your own remote MCP server** form prepares an official `agy mcp ad
 The installed `agy mcp add` flags have no agent/workspace scope, and native `--settings` rejected `mcpServers`, `mcp.servers`, and `mcpServerConfig` as unknown keys during a read-only probe. This compatibility layer is not the newer official Paperclip gateway's `Apps / Connect an app / Connect your own MCP server` OAuth, secret vault, per-connection profiles and audit lifecycle. Upstream's `doc/connections/GENERIC-REMOTE-MCP.md` and `doc/MCP-ACCESS-GOVERNANCE.md` describe that separate migration target. Until a supported isolated registration interface exists, do not attempt to pass arbitrary stdio commands or remote connection registration through the agent API.
 
 Synthetic tests verify parser redaction, fail-closed unknown output, safe copy-only registration generation, and rejection of credential-bearing/nonpublic addresses and shell syntax. The installed CLI's actual empty-list output was verified; populated list-format compatibility is conservatively parsed and may need refinement with a trusted real configured server.
+
+## Connector room navigation
+
+The company Sidebar → **Connectors** now exposes the original Clip-style
+visual platform catalog and directly embeds the same native MCP inventory and
+agent-specific policy management described above, scoped to the current company.
+No extra connector database or simulated health-check API is used. External
+platform cards are reference only, and selecting one never registers or
+authenticates a provider. See [Plugin and connector room](plugin-and-connector-room.md)
+for the complete setup walkthrough and plugin marketplace distinction.

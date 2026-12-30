@@ -129,6 +129,7 @@ export function PluginMarketplace() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2"><Boxes className="h-6 w-6 text-muted-foreground" /><h1 className="text-2xl font-semibold">Plugin marketplace</h1></div>
           <div className="flex flex-wrap gap-2">
+            <Button variant="outline" asChild><Link to="/connectors">Connector room</Link></Button>
             <Button variant="outline" asChild><Link to="/instance/settings/mcp-connections">MCP connections</Link></Button>
             <Button variant="outline" asChild><Link to="/instance/settings/plugins">System plugins</Link></Button>
           </div>

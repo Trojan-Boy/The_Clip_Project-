@@ -8,17 +8,18 @@ import { queryKeys } from "../lib/queryKeys";
 import { AgentMcpToolsTab } from "../components/AgentMcpToolsTab";
 
 /** Central navigation to provider inventory and the existing per-agent authorization UI. */
-export function McpConnections() {
+export function McpConnections({ embedded = false }: { embedded?: boolean } = {}) {
   const { companies, selectedCompanyId, loading } = useCompany();
   const { setBreadcrumbs } = useBreadcrumbs();
   const [companyId, setCompanyId] = useState("");
   const [agentId, setAgentId] = useState("");
-  const activeCompanyId = companies.some((company) => company.id === companyId)
-    ? companyId
+  const scopedCompanyId = embedded ? selectedCompanyId : companyId;
+  const activeCompanyId = companies.some((company) => company.id === scopedCompanyId)
+    ? scopedCompanyId!
     : companies.some((company) => company.id === selectedCompanyId) ? selectedCompanyId! : "";
   useEffect(() => {
-    setBreadcrumbs([{ label: "Instance Settings" }, { label: "MCP connections" }]);
-  }, [setBreadcrumbs]);
+    if (!embedded) setBreadcrumbs([{ label: "Instance Settings" }, { label: "MCP connections" }]);
+  }, [embedded, setBreadcrumbs]);
   const agents = useQuery({
     queryKey: queryKeys.agents.list(activeCompanyId),
     queryFn: () => agentsApi.list(activeCompanyId),
@@ -36,7 +37,7 @@ export function McpConnections() {
         <h2 className="font-semibold">Select an agent</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="space-y-1.5 text-sm font-medium">Company
-            <select aria-label="Company" className="block w-full rounded-md border border-border bg-background px-3 py-2" value={activeCompanyId} onChange={(event) => { setCompanyId(event.target.value); setAgentId(""); }}>
+            <select aria-label="Company" disabled={embedded} className="block w-full rounded-md border border-border bg-background px-3 py-2" value={activeCompanyId} onChange={(event) => { setCompanyId(event.target.value); setAgentId(""); }}>
               <option value="">Choose company</option>
               {companies.map((company) => <option key={company.id} value={company.id}>{company.name} ({company.issuePrefix})</option>)}
             </select>

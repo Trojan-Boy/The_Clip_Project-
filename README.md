@@ -121,6 +121,8 @@ All adapter credentials must use `secret_ref` objects. Raw API keys are rejected
 | [DATABASE.md](DATABASE.md) | Schema, migrations, ER diagrams, secret invariants |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | Local, authenticated, and Docker deployment notes |
 | [AUTH.md](AUTH.md) | Board, agent, daemon, and secret auth rules |
+| [Plugin & connector room](docs/guides/plugin-and-connector-room.md) | Marketplace, trusted installation, native MCP setup, and agent-specific policy |
+| [Agent Tools & MCP](docs/guides/agent-mcp-tools.md) | Provider inventory, exact permissions, verification and limits |
 
 Deeper implementation references remain under `doc/`, especially `doc/SPEC-implementation.md`, `doc/DEVELOPING.md`, and `doc/DATABASE.md`.
 

@@ -901,3 +901,11 @@ It deliberately does not import newer runtime, database migrations or unsupporte
 connector providers. An accepted manifest is not a trust decision: package
 availability, entry point files, signatures, configuration, runtime behavior and
 authorization still require independent review.
+## Marketplace and connector room
+
+Kaleidoscope's company Plugins catalog reports real bundled build metadata and
+installed plugin records; the Connectors room separates platform references
+from native MCP inventory and agent policy. Source-only bundled plugin
+installation is blocked until expected artifact and package metadata checks
+pass. See [Plugin and connector room](../../../docs/guides/plugin-and-connector-room.md)
+for operator steps, installation review, API endpoints, and limitations.

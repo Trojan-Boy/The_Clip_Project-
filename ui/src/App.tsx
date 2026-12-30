@@ -34,6 +34,7 @@ import { InstanceSettings } from "./pages/InstanceSettings";
 import { InstanceExperimentalSettings } from "./pages/InstanceExperimentalSettings";
 import { PluginManager } from "./pages/PluginManager";
 import { PluginMarketplace } from "./pages/PluginMarketplace";
+import { ConnectorRoom } from "./pages/ConnectorRoom";
 import { McpConnections } from "./pages/McpConnections";
 import { PluginSettings } from "./pages/PluginSettings";
 import { PluginPage } from "./pages/PluginPage";
@@ -135,6 +136,7 @@ function boardRoutes() {
       <Route path="settings/*" element={<LegacySettingsRedirect />} />
       <Route path="plugins/:pluginId" element={<PluginPage />} />
       <Route path="plugins-marketplace" element={<PluginMarketplace />} />
+      <Route path="connectors" element={<ConnectorRoom />} />
       <Route path="plugins-marketplace/:pluginKey" element={<PluginMarketplace />} />
       <Route path="org" element={<OrgChart />} />
       <Route path="task-flow" element={<TaskFlow />} />
@@ -340,6 +342,7 @@ export function App() {
           <Route path="task-flow" element={<UnprefixedBoardRedirect />} />
           <Route path="personal-ai" element={<UnprefixedBoardRedirect />} />
           <Route path="plugins-marketplace" element={<UnprefixedBoardRedirect />} />
+          <Route path="connectors" element={<UnprefixedBoardRedirect />} />
           <Route path="plugins-marketplace/:pluginKey" element={<UnprefixedBoardRedirect />} />
           <Route path="skills/*" element={<UnprefixedBoardRedirect />} />
           <Route path="settings" element={<LegacySettingsRedirect />} />

@@ -14,6 +14,7 @@ import {
   GitBranch,
   MousePointer2,
   Puzzle,
+  Plug,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { SidebarSection } from "./SidebarSection";
@@ -94,6 +95,7 @@ export function Sidebar() {
           />
           <SidebarNavItem to="/personal-ai" label="Personal AI" icon={MousePointer2} textBadge="New" />
           <SidebarNavItem to="/plugins-marketplace" label="Plugins" icon={Puzzle} />
+          <SidebarNavItem to="/connectors" label="Connectors" icon={Plug} />
           <PluginSlotOutlet
             slotTypes={["sidebar"]}
             context={pluginContext}
