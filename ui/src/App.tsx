@@ -33,6 +33,8 @@ import { InstanceGeneralSettings } from "./pages/InstanceGeneralSettings";
 import { InstanceSettings } from "./pages/InstanceSettings";
 import { InstanceExperimentalSettings } from "./pages/InstanceExperimentalSettings";
 import { PluginManager } from "./pages/PluginManager";
+import { PluginMarketplace } from "./pages/PluginMarketplace";
+import { McpConnections } from "./pages/McpConnections";
 import { PluginSettings } from "./pages/PluginSettings";
 import { PluginPage } from "./pages/PluginPage";
 import { RunTranscriptUxLab } from "./pages/RunTranscriptUxLab";
@@ -58,8 +60,8 @@ function BootstrapPendingPage({ hasActiveInvite = false }: { hasActiveInvite?: b
         <h1 className="text-xl font-semibold">Instance setup required</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           {hasActiveInvite
-            ? "No instance admin exists yet. A bootstrap invite is already active. Check your Paperclip startup logs for the first admin invite URL, or run this command to rotate it:"
-            : "No instance admin exists yet. Run this command in your Paperclip environment to generate the first admin invite URL:"}
+            ? "No instance admin exists yet. A bootstrap invite is already active. Check your Kaleidoscope startup logs for the first admin invite URL, or run this command to rotate it:"
+            : "No instance admin exists yet. Run this command in your Kaleidoscope environment to generate the first admin invite URL:"}
         </p>
         <pre className="mt-4 overflow-x-auto rounded-md border border-border bg-muted/30 p-3 text-xs">
 {`pnpm paperclipai auth bootstrap-ceo`}
@@ -132,6 +134,8 @@ function boardRoutes() {
       <Route path="settings" element={<LegacySettingsRedirect />} />
       <Route path="settings/*" element={<LegacySettingsRedirect />} />
       <Route path="plugins/:pluginId" element={<PluginPage />} />
+      <Route path="plugins-marketplace" element={<PluginMarketplace />} />
+      <Route path="plugins-marketplace/:pluginKey" element={<PluginMarketplace />} />
       <Route path="org" element={<OrgChart />} />
       <Route path="task-flow" element={<TaskFlow />} />
       <Route path="personal-ai" element={<PersonalAI />} />
@@ -324,6 +328,7 @@ export function App() {
             <Route path="heartbeats" element={<InstanceSettings />} />
             <Route path="experimental" element={<InstanceExperimentalSettings />} />
             <Route path="plugins" element={<PluginManager />} />
+            <Route path="mcp-connections" element={<McpConnections />} />
             <Route path="plugins/:pluginId" element={<PluginSettings />} />
           </Route>
           <Route path="companies" element={<UnprefixedBoardRedirect />} />
@@ -334,6 +339,8 @@ export function App() {
           <Route path="org" element={<UnprefixedBoardRedirect />} />
           <Route path="task-flow" element={<UnprefixedBoardRedirect />} />
           <Route path="personal-ai" element={<UnprefixedBoardRedirect />} />
+          <Route path="plugins-marketplace" element={<UnprefixedBoardRedirect />} />
+          <Route path="plugins-marketplace/:pluginKey" element={<UnprefixedBoardRedirect />} />
           <Route path="skills/*" element={<UnprefixedBoardRedirect />} />
           <Route path="settings" element={<LegacySettingsRedirect />} />
           <Route path="settings/*" element={<LegacySettingsRedirect />} />

@@ -155,7 +155,30 @@ export interface AvailablePluginExample {
  * });
  * ```
  */
+export interface PluginMarketplaceEntry extends AvailablePluginExample {
+  category: "workspace" | "research" | "coordination" | "developer";
+  source: "bundled";
+  version: string | null;
+  buildState: "compiled" | "source_only" | "invalid";
+  buildMessage: string;
+}
+
+export interface PluginCompatibilityInfo {
+  supportedApiVersions: number[];
+  sdkRange: string;
+  capabilities: string[];
+  hostVersion: string | null;
+}
+export interface PluginCompatibilityResult {
+  compatible: boolean;
+  errors: Array<{ path: string; message: string }>;
+  capabilities: string[];
+}
+
 export const pluginsApi = {
+  marketplace: () => api.get<PluginMarketplaceEntry[]>("/plugins/marketplace"),
+  compatibility: () => api.get<PluginCompatibilityInfo>("/plugins/compatibility"),
+  checkCompatibility: (manifest: unknown) => api.post<PluginCompatibilityResult>("/plugins/compatibility/check", { manifest }),
   /**
    * List all installed plugins, optionally filtered by lifecycle status.
    *
@@ -169,7 +192,7 @@ export const pluginsApi = {
    * List bundled example plugins available from the current repo checkout.
    */
   listExamples: () =>
-    api.get<AvailablePluginExample[]>("/plugins/examples"),
+    api.get<PluginMarketplaceEntry[]>("/plugins/examples"),
 
   /**
    * Fetch a single plugin record by its UUID or plugin key.

@@ -22,6 +22,8 @@ export interface AdapterConfigFieldsProps {
   models: { id: string; label: string }[];
   /** When true, hides the instructions file path field (e.g. during import where it's set automatically) */
   hideInstructionsFile?: boolean;
+  companySecrets?: Array<{ id: string; name: string }>;
+  onCreateCompanySecret?: (name: string, value: string) => Promise<{ id: string; name: string }>;
 }
 
 export interface UIAdapterModule {

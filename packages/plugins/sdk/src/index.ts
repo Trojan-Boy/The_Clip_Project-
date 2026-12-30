@@ -50,6 +50,7 @@
 // ---------------------------------------------------------------------------
 
 export { definePlugin } from "./define-plugin.js";
+export { getPluginSdkCompatibility, validatePluginManifest } from "./compatibility.js";
 export { createTestHarness } from "./testing.js";
 export { createPluginBundlerPresets } from "./bundlers.js";
 export { startPluginDevServer, getUiBuildSnapshot } from "./dev-server.js";

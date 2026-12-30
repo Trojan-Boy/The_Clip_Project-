@@ -32,6 +32,7 @@ import { IssueDocumentsSection } from "../components/IssueDocumentsSection";
 import { IssueProperties } from "../components/IssueProperties";
 import { IssueWorkspaceCard } from "../components/IssueWorkspaceCard";
 import { LiveRunWidget } from "../components/LiveRunWidget";
+import { TaskExecutionSummary } from "../components/TaskExecutionSummary";
 import type { MentionOption } from "../components/MarkdownEditor";
 import { ScrollToBottom } from "../components/ScrollToBottom";
 import { StatusIcon } from "../components/StatusIcon";
@@ -249,7 +250,7 @@ export function IssueDetail() {
     enabled: !!issueId,
   });
 
-  const { data: linkedRuns } = useQuery({
+  const { data: linkedRuns, isError: linkedRunsError } = useQuery({
     queryKey: queryKeys.issues.runs(issueId!),
     queryFn: () => activityApi.runsForIssue(issueId!),
     enabled: !!issueId,
@@ -268,14 +269,14 @@ export function IssueDetail() {
     enabled: !!issueId,
   });
 
-  const { data: liveRuns } = useQuery({
+  const { data: liveRuns, isError: liveRunsError } = useQuery({
     queryKey: queryKeys.issues.liveRuns(issueId!),
     queryFn: () => heartbeatsApi.liveRunsForIssue(issueId!),
     enabled: !!issueId,
     refetchInterval: 3000,
   });
 
-  const { data: activeRun } = useQuery({
+  const { data: activeRun, isError: activeRunError } = useQuery({
     queryKey: queryKeys.issues.activeRun(issueId!),
     queryFn: () => heartbeatsApi.activeRunForIssue(issueId!),
     enabled: !!issueId,
@@ -1118,6 +1119,17 @@ export function IssueDetail() {
         className="space-y-3"
         itemClassName="rounded-lg border border-border p-3"
         missingBehavior="placeholder"
+      />
+
+      <TaskExecutionSummary
+        issueStatus={issue.status}
+        historicalRuns={linkedRuns}
+        liveRuns={liveRuns}
+        activeRun={activeRun}
+        approvals={linkedApprovals}
+        children={allIssues ? childIssues : undefined}
+        agentNames={agentMap}
+        runDataError={linkedRunsError || liveRunsError || activeRunError}
       />
 
       <IssueDocumentsSection

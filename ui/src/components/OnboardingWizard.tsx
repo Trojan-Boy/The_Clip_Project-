@@ -31,13 +31,12 @@ import {
   selectDefaultCompanyGoalId
 } from "../lib/onboarding-launch";
 import {
-  DEFAULT_CODEX_LOCAL_BYPASS_APPROVALS_AND_SANDBOX,
   DEFAULT_CODEX_LOCAL_MODEL
 } from "@paperclipai/adapter-codex-local";
 import { DEFAULT_CURSOR_LOCAL_MODEL } from "@paperclipai/adapter-cursor-local";
 import { DEFAULT_GEMINI_LOCAL_MODEL } from "@paperclipai/adapter-gemini-local";
 import { resolveRouteOnboardingOptions } from "../lib/onboarding-route";
-import { AsciiArtAnimation } from "./AsciiArtAnimation";
+import { KaleidoscopeBrand, KaleidoscopeArtwork } from "./KaleidoscopeBrand";
 import { OpenCodeLogoIcon } from "./OpenCodeLogoIcon";
 import {
   Building2,
@@ -70,6 +69,8 @@ type AdapterType =
   | "pi_local"
   | "cursor"
   | "ollama"
+  | "openrouter"
+  | "coding_cli_local"
   | "http"
   | "openclaw_gateway";
 
@@ -77,7 +78,7 @@ type AdapterType =
 const DEFAULT_HERMES_OLLAMA_MODEL = "ollama/llama3.3";
 
 // Default model for standalone Ollama adapter (must support tool calling)
-const DEFAULT_OLLAMA_MODEL = "qwen2.5:14b";
+const DEFAULT_OLLAMA_MODEL = "qwen3-vl:2b";
 
 const DEFAULT_TASK_DESCRIPTION = `You are the CEO. You set the direction for the company.
 
@@ -222,10 +223,10 @@ export function OnboardingWizard() {
     adapterType === "hermes_local" ||
     adapterType === "opencode_local" ||
     adapterType === "pi_local" ||
-    adapterType === "cursor";
+    adapterType === "cursor" || adapterType === "coding_cli_local";
   const effectiveAdapterCommand =
     command.trim() ||
-    (adapterType === "codex_local"
+    (adapterType === "coding_cli_local" ? "agy" : adapterType === "codex_local"
       ? "codex"
       : adapterType === "gemini_local"
         ? "gemini"
@@ -340,15 +341,11 @@ export function OnboardingWizard() {
       ...defaultCreateValues,
       adapterType,
       model: resolveDefaultModel(adapterType),
-      command,
+      command: adapterType === "coding_cli_local" ? command.trim() || "agy" : command,
       args,
       url,
-      dangerouslySkipPermissions:
-        adapterType === "claude_local" || adapterType === "opencode_local",
-      dangerouslyBypassSandbox:
-        adapterType === "codex_local"
-          ? DEFAULT_CODEX_LOCAL_BYPASS_APPROVALS_AND_SANDBOX
-          : defaultCreateValues.dangerouslyBypassSandbox
+      dangerouslySkipPermissions: false,
+      dangerouslyBypassSandbox: false
     });
     if (adapterType === "claude_local" && forceUnsetAnthropicApiKey) {
       const env =
@@ -658,7 +655,8 @@ export function OnboardingWizard() {
               step === 1 ? "md:w-1/2" : "md:w-full"
             )}
           >
-            <div className="w-full max-w-md mx-auto my-auto px-8 py-12 shrink-0">
+            <div className="w-full max-w-md mx-auto my-auto px-5 sm:px-8 py-12 shrink-0">
+              <KaleidoscopeBrand className="mb-7" />
               {/* Progress tabs */}
               <div className="flex items-center gap-0 mb-8 border-b border-border">
                 {(
@@ -674,9 +672,9 @@ export function OnboardingWizard() {
                     type="button"
                     onClick={() => setStep(s)}
                     className={cn(
-                      "flex items-center gap-1.5 px-3 py-2 text-xs font-medium border-b-2 -mb-px transition-colors cursor-pointer",
+                      "flex items-center gap-1 px-2 sm:px-3 py-2 text-xs font-medium border-b-2 -mb-px transition-colors cursor-pointer",
                       s === step
-                        ? "border-foreground text-foreground"
+                        ? "border-primary text-foreground"
                         : "border-transparent text-muted-foreground hover:text-foreground/70 hover:border-border"
                     )}
                   >
@@ -690,11 +688,11 @@ export function OnboardingWizard() {
               {step === 1 && (
                 <div className="space-y-5">
                   <div className="flex items-center gap-3 mb-1">
-                    <div className="bg-muted/50 p-2">
+                    <div className="bg-accent p-2.5 rounded-lg">
                       <Building2 className="h-5 w-5 text-muted-foreground" />
                     </div>
                     <div>
-                      <h3 className="font-medium">Name your company</h3>
+                      <h3 className="text-lg font-semibold tracking-tight">Name your company</h3>
                       <p className="text-xs text-muted-foreground">
                         This is the organization your agents will work for.
                       </p>
@@ -743,11 +741,11 @@ export function OnboardingWizard() {
               {step === 2 && (
                 <div className="space-y-5">
                   <div className="flex items-center gap-3 mb-1">
-                    <div className="bg-muted/50 p-2">
+                    <div className="bg-accent p-2.5 rounded-lg">
                       <Bot className="h-5 w-5 text-muted-foreground" />
                     </div>
                     <div>
-                      <h3 className="font-medium">Create your first agent</h3>
+                      <h3 className="text-lg font-semibold tracking-tight">Create your first agent</h3>
                       <p className="text-xs text-muted-foreground">
                         Choose how this agent will run tasks.
                       </p>
@@ -838,10 +836,16 @@ export function OnboardingWizard() {
                             desc: "Local Codex agent"
                           },
                           {
+                            value: "coding_cli_local" as const,
+                            label: "Antigravity CLI",
+                            icon: Terminal,
+                            desc: "Official agy CLI (signed-in account)"
+                          },
+                          {
                             value: "gemini_local" as const,
                             label: "Gemini CLI",
                             icon: Gem,
-                            desc: "Local Gemini agent"
+                            desc: "Requires separate Gemini CLI; Antigravity is recommended for new setup"
                           },
                           {
                             value: "opencode_local" as const,
@@ -897,6 +901,7 @@ export function OnboardingWizard() {
                               if (opt.comingSoon) return;
                               const nextType = opt.value as AdapterType;
                               setAdapterType(nextType);
+                              setCommand("");
                               if (nextType === "gemini_local" && !model) {
                                 setModel(DEFAULT_GEMINI_LOCAL_MODEL);
                                 return;
@@ -939,7 +944,8 @@ export function OnboardingWizard() {
                     adapterType === "hermes_local" ||
                     adapterType === "opencode_local" ||
                     adapterType === "pi_local" ||
-                    adapterType === "cursor") && (
+                    adapterType === "cursor" ||
+                    adapterType === "ollama") && (
                     <div className="space-y-3">
                       <div>
                         <label className="text-xs text-muted-foreground mb-1 block">
@@ -1042,6 +1048,14 @@ export function OnboardingWizard() {
                   )}
 
                   {isLocalAdapter && (
+                    <div className="space-y-2">
+                      <label className="block text-xs text-muted-foreground">CLI executable (optional)</label>
+                      <input className="w-full rounded-md border border-border bg-transparent px-3 py-2 text-sm" value={command} onChange={(e) => setCommand(e.target.value)} placeholder={effectiveAdapterCommand} />
+                      <p className="text-[11px] text-muted-foreground">Use the official CLI command or its full executable path. Install and sign in separately if missing.</p>
+                      {adapterType === "coding_cli_local" && <><label className="block text-xs text-muted-foreground">Antigravity model (optional)</label><input className="w-full rounded-md border border-border bg-transparent px-3 py-2 text-sm" value={model} onChange={(e)=>setModel(e.target.value)} placeholder="Signed-in CLI default" /></>}
+                    </div>
+                  )}
+                  {isLocalAdapter && (
                     <div className="space-y-2 rounded-md border border-border p-3">
                       <div className="flex items-center justify-between gap-2">
                         <div>
@@ -1049,8 +1063,7 @@ export function OnboardingWizard() {
                             Adapter environment check
                           </p>
                           <p className="text-[11px] text-muted-foreground">
-                            Runs a live probe that asks the adapter CLI to
-                            respond with hello.
+                            {adapterType === "coding_cli_local" ? "Checks the executable and working directory; sign-in and actual runs are tested separately." : "Runs a live probe that asks the adapter CLI to respond with hello."}
                           </p>
                         </div>
                         <Button
@@ -1185,11 +1198,11 @@ export function OnboardingWizard() {
               {step === 3 && (
                 <div className="space-y-5">
                   <div className="flex items-center gap-3 mb-1">
-                    <div className="bg-muted/50 p-2">
+                    <div className="bg-accent p-2.5 rounded-lg">
                       <ListTodo className="h-5 w-5 text-muted-foreground" />
                     </div>
                     <div>
-                      <h3 className="font-medium">Give it something to do</h3>
+                      <h3 className="text-lg font-semibold tracking-tight">Give it something to do</h3>
                       <p className="text-xs text-muted-foreground">
                         Give your agent a small task to start with — a bug fix,
                         a research question, writing a script.
@@ -1226,11 +1239,11 @@ export function OnboardingWizard() {
               {step === 4 && (
                 <div className="space-y-5">
                   <div className="flex items-center gap-3 mb-1">
-                    <div className="bg-muted/50 p-2">
+                    <div className="bg-accent p-2.5 rounded-lg">
                       <Rocket className="h-5 w-5 text-muted-foreground" />
                     </div>
                     <div>
-                      <h3 className="font-medium">Ready to launch</h3>
+                      <h3 className="text-lg font-semibold tracking-tight">Ready to launch</h3>
                       <p className="text-xs text-muted-foreground">
                         Everything is set up. Launching now will create the
                         starter task, wake the agent, and open the issue.
@@ -1359,11 +1372,11 @@ export function OnboardingWizard() {
           {/* Right half — ASCII art (hidden on mobile) */}
           <div
             className={cn(
-              "hidden md:block overflow-hidden bg-[#1d1d1d] transition-[width,opacity] duration-500 ease-in-out",
+              "hidden md:block overflow-hidden transition-[width,opacity] duration-500 ease-in-out",
               step === 1 ? "w-1/2 opacity-100" : "w-0 opacity-0"
             )}
           >
-            <AsciiArtAnimation />
+            <KaleidoscopeArtwork />
           </div>
         </div>
       </DialogPortal>

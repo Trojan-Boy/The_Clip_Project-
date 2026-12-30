@@ -18,6 +18,7 @@ const BOARD_ROUTE_ROOTS = new Set([
   "inbox",
   "design-guide",
   "plugins",
+  "plugins-marketplace",
   "tests",
 ]);
 

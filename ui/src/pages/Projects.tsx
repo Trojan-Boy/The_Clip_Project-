@@ -61,7 +61,7 @@ export function Projects() {
       )}
 
       {projects.length > 0 && (
-        <div className="border border-border">
+        <div className="rounded-lg overflow-hidden border border-border bg-card">
           {projects.map((project) => (
             <EntityRow
               key={project.id}

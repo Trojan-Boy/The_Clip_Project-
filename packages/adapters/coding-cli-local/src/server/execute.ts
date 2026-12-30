@@ -1,4 +1,13 @@
+import { formatAssignedIssueContext, agentReportedBlock } from "@paperclipai/adapter-utils";
+import { writeFile, unlink } from "node:fs/promises";
+import { readConfiguredAgentInstructions } from "@paperclipai/adapter-utils/agent-instructions";
+import { randomUUID } from "node:crypto";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { parseMcpToolPolicy, compileAntigravityMcpSettings } from "@paperclipai/adapter-utils";
+import { discoverAntigravityMcpTools } from "@paperclipai/adapter-utils/server-utils";
 import type { AdapterExecutionContext, AdapterExecutionResult } from "@paperclipai/adapter-utils";
+import { isAntigravityCli, antigravityArgs, parseAntigravityResult } from "./antigravity.js";
 import {
   asNumber,
   asString,
@@ -42,14 +51,19 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     };
   }
 
+  const agy = isAntigravityCli(command);
   const workspaceContext = parseObject(context.paperclipWorkspace);
   const workspaceCwd = asString(workspaceContext.cwd, "");
   const workspaceSource = asString(workspaceContext.source, "");
   const configuredCwd = asString(config.cwd, "");
+  const lockedWorkspace = agy && parseBoolean(config.lockWorkingDirectory, false);
+  if (lockedWorkspace && !configuredCwd.trim()) {
+    return { exitCode: 1, signal: null, timedOut: false, errorCode: "antigravity_locked_cwd_missing", errorMessage: "A locked Antigravity working directory must be configured." };
+  }
   const useConfiguredInsteadOfAgentHome = workspaceSource === "agent_home" && configuredCwd.length > 0;
-  const effectiveWorkspaceCwd = useConfiguredInsteadOfAgentHome ? "" : workspaceCwd;
+  const effectiveWorkspaceCwd = lockedWorkspace ? configuredCwd : (useConfiguredInsteadOfAgentHome ? "" : workspaceCwd);
   const cwd = effectiveWorkspaceCwd || configuredCwd || process.cwd();
-  await ensureAbsoluteDirectory(cwd, { createIfMissing: true });
+  await ensureAbsoluteDirectory(cwd, { createIfMissing: !lockedWorkspace });
 
   const envConfig = parseObject(config.env);
   const hasExplicitApiKey =
@@ -79,7 +93,10 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   for (const [key, value] of Object.entries(envConfig)) {
     if (typeof value === "string") env[key] = value;
   }
+  if (lockedWorkspace) { env.PAPERCLIP_WORKSPACE_CWD = cwd; env.PAPERCLIP_WORKSPACE_SOURCE = "configured_locked"; }
   if (!hasExplicitApiKey && authToken) env.PAPERCLIP_API_KEY = authToken;
+  // Antigravity uses its own official CLI sign-in; do not inherit cloud adapter keys.
+  if (agy) for (const key of ["OPENROUTER_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY"]) env[key] = "";
 
   const runtimeEnv = ensurePathInEnv({ ...process.env, ...env });
   await ensureCommandResolvable(command, cwd, runtimeEnv);
@@ -110,18 +127,48 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     !runtime.sessionId && bootstrapPromptTemplate.trim().length > 0
       ? renderTemplate(bootstrapPromptTemplate, templateData).trim()
       : "";
-  const prompt = joinPromptSections([renderedBootstrapPrompt, sessionHandoffNote, renderedPrompt]);
+  const workspaceGuidance = lockedWorkspace ? `Work only inside ${cwd} and its descendants. Do not read, write, or execute tasks outside this workspace. Do not bypass sandbox or request broader permissions. Stop and ask the board if the work needs an external target.` : "";
+  let agentInstructions: string;
+  try {
+    agentInstructions = await readConfiguredAgentInstructions(config);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    await onLog("stderr", `[paperclip:coding_cli_local] Could not load saved agent instructions: ${reason}\n`);
+    return { exitCode: 1, signal: null, timedOut: false, errorCode: "instructions_read_failed", errorMessage: "Could not load saved agent instructions. Check the Instructions tab and save a readable entry file before retrying." };
+  }
+  const assignedIssueId = readContextString(context.issueId);
+  const assignedIssue = assignedIssueId ? formatAssignedIssueContext(context.paperclipAssignedIssue, agent.companyId, agent.id, assignedIssueId) : null;
+  if (agy && assignedIssueId && !assignedIssue) return { exitCode: 1, signal: null, timedOut: false, errorCode: "assigned_issue_context_missing", errorMessage: "Verified assigned issue details unavailable; no CLI run started." };
+  const prompt = joinPromptSections([workspaceGuidance, agentInstructions, renderedBootstrapPrompt, sessionHandoffNote, renderedPrompt, assignedIssue ?? ""]);
 
-  const args = asStringArray(config.args);
-  const promptArg = asString(config.promptArg, "").trim();
+  if (agy && prompt.length > 20000) {
+    return { exitCode: 1, signal: null, timedOut: false, errorCode: "antigravity_prompt_too_long", errorMessage: "Prompt is too long for reliable Windows CLI invocation. Shorten or split the task." };
+  }
+  const args = agy ? antigravityArgs(asString(config.model, "")) : asStringArray(config.args);
+  let settingsPath: string | undefined;
+  if (agy && config.mcpToolPolicy !== undefined && config.mcpToolPolicy !== null) {
+    try {
+      const policy = parseMcpToolPolicy(config.mcpToolPolicy);
+      const catalog = await discoverAntigravityMcpTools();
+      const settings = compileAntigravityMcpSettings(policy, catalog);
+      settingsPath = path.join(tmpdir(), `clip-mcp-policy-${randomUUID()}.json`);
+      await writeFile(settingsPath, JSON.stringify(settings), { flag: "wx", mode: 0o600 });
+      args.push("--settings", settingsPath);
+    } catch {
+      return { exitCode: 1, signal: null, timedOut: false, errorCode: "invalid_mcp_policy", errorMessage: "MCP policy could not be applied; run stopped before launching the CLI." };
+    }
+  }
+  const promptArg = agy ? "-p" : asString(config.promptArg, "").trim();
   const passPromptViaStdin = parseBoolean(config.passPromptViaStdin, promptArg.length === 0);
   if (promptArg) {
     args.push(promptArg, prompt);
   }
 
-  const timeoutSec = asNumber(config.timeoutSec, 0);
+  const timeoutSec = agy ? 330 : asNumber(config.timeoutSec, 0);
   const graceSec = asNumber(config.graceSec, 20);
 
+  let proc: Awaited<ReturnType<typeof runChildProcess>>;
+  try {
   if (onMeta) {
     await onMeta({
       adapterType: "coding_cli_local",
@@ -143,7 +190,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     });
   }
 
-  const proc = await runChildProcess(runId, command, args, {
+  proc = await runChildProcess(runId, command, args, {
     cwd,
     env,
     stdin: passPromptViaStdin && !promptArg ? prompt : undefined,
@@ -152,6 +199,9 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     onSpawn,
     onLog,
   });
+  } finally {
+    if (settingsPath) await unlink(settingsPath).catch(() => {});
+  }
 
   if (proc.timedOut) {
     return {
@@ -173,6 +223,12 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     };
   }
 
+  if (agy) {
+    const result = parseAntigravityResult(proc.stdout, proc.stderr);
+    if (!result.ok) return { exitCode: 1, signal: proc.signal, timedOut: false, errorCode: "antigravity_incomplete", errorMessage: result.reason };
+    if (agentReportedBlock(result.response)) return { exitCode: 1, signal: proc.signal, timedOut: false, errorCode: "agent_reported_blocked", errorMessage: "Agent reported a task blocker. Review its response.", summary: result.response.slice(0, 2000) };
+    return { exitCode: 0, signal: proc.signal, timedOut: false, summary: result.response.slice(0, 2000) };
+  }
   return {
     exitCode: proc.exitCode,
     signal: proc.signal,

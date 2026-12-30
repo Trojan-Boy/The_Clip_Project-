@@ -168,7 +168,8 @@ describe("agent instructions bundle routes", () => {
     expect(mockAgentInstructionsService.getBundle).toHaveBeenCalled();
   });
 
-  it("writes a bundle file and persists compatibility config", async () => {
+  it.each(["codex_local", "coding_cli_local", "ollama"])("writes a bundle file and persists compatibility config for %s", async (adapterType) => {
+    mockAgentService.getById.mockResolvedValue({ ...makeAgent(), adapterType });
     const res = await request(createApp())
       .put("/api/agents/11111111-1111-4111-8111-111111111111/instructions-bundle/file?companyId=company-1")
       .send({

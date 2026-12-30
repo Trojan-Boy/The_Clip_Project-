@@ -870,3 +870,5 @@ export async function runChildProcess(
       .catch(reject);
   });
 }
+
+export { discoverAntigravityMcpTools } from './mcp-tool-catalog.js';

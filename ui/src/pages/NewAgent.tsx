@@ -19,6 +19,7 @@ import { cn, agentUrl } from "../lib/utils";
 import { roleLabels } from "../components/agent-config-primitives";
 import { AgentConfigForm, type CreateConfigValues } from "../components/AgentConfigForm";
 import { defaultCreateValues } from "../components/agent-config-defaults";
+import { LOCAL_QWEN_MODEL } from "../components/agent-model-profiles";
 import { getUIAdapter } from "../adapters";
 import { ReportsToPicker } from "../components/ReportsToPicker";
 import {
@@ -39,6 +40,7 @@ const SUPPORTED_ADVANCED_ADAPTER_TYPES = new Set<CreateConfigValues["adapterType
   "openclaw_gateway",
   "openrouter",
   "ollama",
+  "coding_cli_local",
 ]);
 
 function createValuesForAdapterType(
@@ -59,7 +61,11 @@ function createValuesForAdapterType(
   } else if (adapterType === "openrouter") {
     nextValues.model = "google/gemini-2.5-flash";
   } else if (adapterType === "ollama") {
-    nextValues.model = "llama3.3";
+    nextValues.model = LOCAL_QWEN_MODEL;
+  } else if (adapterType === "coding_cli_local") {
+    nextValues.command = "agy";
+    nextValues.model = "";
+    nextValues.timeoutSec = 330;
   }
   return nextValues;
 }
@@ -299,7 +305,7 @@ export function NewAgent() {
             <div>
               <h2 className="text-sm font-medium">Company skills</h2>
               <p className="mt-1 text-xs text-muted-foreground">
-                Optional skills from the company library. Built-in Paperclip runtime skills are added automatically.
+                Optional skills from the company library. Built-in Kaleidoscope runtime skills are added automatically.
               </p>
             </div>
             {availableSkills.length === 0 ? (

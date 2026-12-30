@@ -1,4 +1,5 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { openRouterSecretBindings } from "../../components/agent-model-profiles";
 import type { AdapterConfigFieldsProps } from "../types";
 import {
   Field,
@@ -42,6 +43,8 @@ export function OpenRouterConfigFields({
   config,
   eff,
   mark,
+  companySecrets = [],
+  onCreateCompanySecret,
 }: AdapterConfigFieldsProps) {
   const currentModel = isCreate
     ? String(values?.model ?? "")
@@ -55,17 +58,50 @@ export function OpenRouterConfigFields({
     return `"${currentModel}" is not known to support native tool calling. Agents may only respond with text and cannot execute tasks reliably. Use google/gemini-2.5-flash or anthropic/claude-3.5-sonnet for full capabilities.`;
   }, [currentModel]);
 
-  const apiKeyValue = isCreate
-    ? String(values?.apiKey ?? "")
-    : eff("adapterConfig", "apiKey", String(config.apiKey ?? ""));
+  const env = (isCreate ? values?.envBindings : eff("adapterConfig", "env", config.env ?? {})) as Record<string, unknown> | undefined;
+  const binding = env?.OPENROUTER_API_KEY as { type?: string; secretId?: string } | undefined;
+  const selectedId = binding?.type === "secret_ref" ? binding.secretId ?? "" : "";
+  const [keyDraft, setKeyDraft] = useState("");
+  const [savingKey, setSavingKey] = useState(false);
+  const [keyError, setKeyError] = useState("");
+  const selectKey = (id: string) => {
+    const next = openRouterSecretBindings(env ?? {}, id);
+    if (isCreate) set?.({ envBindings: next, apiKey: "" });
+    else { mark("adapterConfig", "env", next); mark("adapterConfig", "apiKey", ""); }
+  };
+  const keyField = (
+    <Field label="Cloud API key" hint="Select an encrypted company secret, or save a new key. Local Ollama does not use this key. Cloud calls occur only when OpenRouter is selected.">
+      <div className="space-y-2">
+        <select aria-label="OpenRouter API key secret" value={selectedId} className={inputClass} onChange={(event) => selectKey(event.target.value)}>
+          <option value="">Use server environment (or choose a company secret)</option>
+          {selectedId && !companySecrets.some((secret) => secret.id === selectedId) && <option value={selectedId}>Selected secret</option>}
+          {companySecrets.map((secret) => <option key={secret.id} value={secret.id}>{secret.name}</option>)}
+        </select>
+        {onCreateCompanySecret && <div className="flex gap-2">
+          <input aria-label="New OpenRouter API key" className={inputClass} type="password" autoComplete="off" placeholder="Paste key to encrypt"
+            value={keyDraft} onChange={(event) => setKeyDraft(event.target.value)} />
+          <button type="button" className="shrink-0 rounded-md border border-border px-2 text-xs" disabled={!keyDraft.trim() || savingKey}
+            onClick={async () => {
+              setSavingKey(true); setKeyError("");
+              try {
+                const secret = await onCreateCompanySecret("OPENROUTER_KEY_" + Date.now(), keyDraft.trim());
+                selectKey(secret.id); setKeyDraft("");
+              } catch { setKeyError("Unable to store the API key. No agent configuration was changed."); }
+              finally { setSavingKey(false); }
+            }}>
+            {savingKey ? "Saving..." : "Save encrypted key"}
+          </button>
+        </div>}
+        {keyError && <p role="alert" className="text-xs text-destructive">{keyError}</p>}
+      </div>
+    </Field>
+  );
   const baseUrlValue = isCreate
     ? String(values?.baseUrl ?? "")
     : eff("adapterConfig", "baseUrl", String(config.baseUrl ?? ""));
   const systemPromptValue = isCreate
     ? String(values?.systemPrompt ?? "")
     : eff("adapterConfig", "systemPrompt", String(config.systemPrompt ?? ""));
-  const updateApiKey = (value: string) =>
-    isCreate ? set?.({ apiKey: value }) : mark("adapterConfig", "apiKey", value || undefined);
   const updateBaseUrl = (value: string) =>
     isCreate ? set?.({ baseUrl: value }) : mark("adapterConfig", "baseUrl", value || undefined);
   const updateSystemPrompt = (value: string) =>
@@ -74,16 +110,7 @@ export function OpenRouterConfigFields({
   if (isCreate) {
     return (
       <div className="space-y-3">
-        <Field label="API Key" hint="Your OpenRouter API key. Can also be set via OPENROUTER_API_KEY on the server.">
-          <DraftInput
-            value={apiKeyValue}
-            onCommit={updateApiKey}
-            immediate
-            className={inputClass}
-            placeholder="sk-or-v1-..."
-            type="password"
-          />
-        </Field>
+        {keyField}
         <Field label="Base URL" hint="Override the OpenRouter API base URL. Leave blank for https://openrouter.ai/api/v1.">
           <DraftInput
             value={baseUrlValue}
@@ -98,7 +125,7 @@ export function OpenRouterConfigFields({
             className={`${inputClass} min-h-[60px] resize-y`}
             value={systemPromptValue}
             onChange={(e) => updateSystemPrompt(e.target.value)}
-            placeholder="You are an autonomous Paperclip agent..."
+            placeholder="You are an autonomous Kaleidoscope agent..."
           />
         </Field>
         <div className="rounded-md border border-blue-500/25 bg-blue-500/10 px-3 py-2 text-xs text-blue-200 space-y-1">
@@ -117,16 +144,7 @@ export function OpenRouterConfigFields({
 
   return (
     <>
-      <Field label="API Key" hint="Your OpenRouter API key. Can also be set via OPENROUTER_API_KEY environment variable.">
-        <DraftInput
-          value={apiKeyValue}
-          onCommit={updateApiKey}
-          immediate
-          className={inputClass}
-          placeholder="sk-or-v1-..."
-          type="password"
-        />
-      </Field>
+      {keyField}
       <Field label="Base URL" hint="Override the OpenRouter API base URL (defaults to https://openrouter.ai/api/v1).">
         <DraftInput
           value={baseUrlValue}

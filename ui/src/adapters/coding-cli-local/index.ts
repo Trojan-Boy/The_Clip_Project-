@@ -4,7 +4,7 @@ import { CodingCliLocalConfigFields } from "./config-fields";
 
 export const codingCliLocalUIAdapter: UIAdapterModule = {
   type: "coding_cli_local",
-  label: "Coding CLI (local)",
+  label: "Antigravity / Coding CLI",
   parseStdoutLine: parseCodingCliLocalStdoutLine,
   ConfigFields: CodingCliLocalConfigFields,
   buildAdapterConfig: buildCodingCliLocalConfig,

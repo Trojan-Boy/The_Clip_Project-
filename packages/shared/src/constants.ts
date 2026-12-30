@@ -34,6 +34,7 @@ export const AGENT_ADAPTER_TYPES = [
   "hermes_local",
   "openrouter",
   "ollama",
+  "coding_cli_local",
 ] as const;
 export type AgentAdapterType = (typeof AGENT_ADAPTER_TYPES)[number];
 

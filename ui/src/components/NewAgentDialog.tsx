@@ -35,7 +35,8 @@ type AdvancedAdapterType =
   | "openclaw_gateway"
   | "hermes_local"
   | "openrouter"
-  | "ollama";
+  | "ollama"
+  | "coding_cli_local";
 
 const ADVANCED_ADAPTER_OPTIONS: Array<{
   value: AdvancedAdapterType;
@@ -63,6 +64,12 @@ const ADVANCED_ADAPTER_OPTIONS: Array<{
     label: "OpenRouter",
     icon: Cloud,
     desc: "300+ models, free tier available",
+  },
+  {
+    value: "coding_cli_local",
+    label: "Antigravity CLI",
+    icon: Terminal,
+    desc: "Use the official signed-in agy CLI",
   },
   {
     value: "ollama",

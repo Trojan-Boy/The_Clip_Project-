@@ -46,9 +46,11 @@ import type { PluginWorkerManager } from "../services/plugin-worker-manager.js";
 import type { PluginStreamBus } from "../services/plugin-stream-bus.js";
 import type { PluginToolDispatcher } from "../services/plugin-tool-dispatcher.js";
 import type { ToolRunContext } from "@paperclipai/plugin-sdk";
-import { JsonRpcCallError, PLUGIN_RPC_ERROR_CODES } from "@paperclipai/plugin-sdk";
+import { JsonRpcCallError, PLUGIN_RPC_ERROR_CODES, getPluginSdkCompatibility, validatePluginManifest } from "@paperclipai/plugin-sdk";
 import { assertBoard, assertCompanyAccess, getActorInfo } from "./authz.js";
 import { validateInstanceConfig } from "../services/plugin-config-validator.js";
+import { pluginCapabilityValidator } from "../services/plugin-capability-validator.js";
+import { inspectBundledMarketplaceEntry } from "../services/plugin-marketplace.js";
 
 /** UI slot declaration extracted from plugin manifest */
 type PluginUiSlotDeclaration = NonNullable<NonNullable<PaperclipPluginManifestV1["ui"]>["slots"]>[number];
@@ -428,7 +430,37 @@ export function pluginRoutes(
    */
   router.get("/plugins/examples", async (req, res) => {
     assertBoard(req);
-    res.json(listBundledPluginExamples());
+    res.json(listBundledPluginExamples().map(inspectBundledMarketplaceEntry));
+  });
+
+  // Categorized local marketplace catalog. No package execution or remote fetch.
+  router.get("/plugins/marketplace", async (req, res) => {
+    assertBoard(req);
+    res.json(listBundledPluginExamples().map(inspectBundledMarketplaceEntry));
+  });
+
+  // Official upstream compatibility discovery, adapted to this fork's actual API-v1 runtime.
+  // Preflight examines supplied JSON only; it cannot download, install or execute anything.
+  router.get("/plugins/compatibility", async (req, res) => {
+    assertBoard(req);
+    res.json({ ...getPluginSdkCompatibility(), hostVersion: loader.getHostVersion() });
+  });
+
+  router.post("/plugins/compatibility/check", async (req, res) => {
+    assertBoard(req);
+    const result = validatePluginManifest(req.body?.manifest);
+    if (!result.valid) {
+      res.json({ compatible: false, errors: result.errors, capabilities: [] });
+      return;
+    }
+    const manifest = result.manifest;
+    const capCheck = pluginCapabilityValidator().validateManifestCapabilities(manifest);
+    const hostError = loader.checkMinimumHostVersion(manifest);
+    const errors = [
+      ...capCheck.missing.map((capability) => ({ path: "capabilities", message: "Missing required capability: " + capability })),
+      ...(hostError ? [{ path: "minimumHostVersion", message: hostError }] : []),
+    ];
+    res.json({ compatible: errors.length === 0, errors, capabilities: manifest.capabilities });
   });
 
   // IMPORTANT: Static routes must come before parameterized routes
@@ -657,6 +689,21 @@ export function pluginRoutes(
     if (trimmedPackage.length === 0) {
       res.status(400).json({ error: "packageName cannot be empty" });
       return;
+    }
+
+    // Source-only bundled examples cannot be installed via the legacy form
+    // or marketplace until the expected compiled artifacts exist.
+    if (isLocalPath) {
+      const normalizePath = (value: string) => {
+        const resolved = path.resolve(value);
+        return process.platform === "win32" ? resolved.toLowerCase() : resolved;
+      };
+      const bundled = listBundledPluginExamples().find((entry) =>
+        normalizePath(entry.localPath) === normalizePath(trimmedPackage));
+      if (bundled && inspectBundledMarketplaceEntry(bundled).buildState !== "compiled") {
+        res.status(400).json({ error: "Bundled plugin requires a verified build before installation." });
+        return;
+      }
     }
 
     // Basic security check for package name (prevent injection)

@@ -56,3 +56,9 @@ export { inferOpenAiCompatibleBiller } from "./billing.js";
 // browser bundle.
 export type { ToolExecutorContext } from "./tool-executor.js";
 export type { PaperclipToolCall, PaperclipToolResult } from "./paperclip-tools.js";
+
+export { parseMcpToolPolicy, compileAntigravityMcpSettings, validMcpIdentity } from './mcp-tool-policy.js';
+export type { McpToolAccess, McpToolRule, McpToolPolicy, McpToolIdentity } from './mcp-tool-policy.js';
+
+export { prepareAssignedIssueContext, formatAssignedIssueContext, agentReportedBlock } from './assigned-issue-context.js';
+export type { AssignedIssueContext } from './assigned-issue-context.js';

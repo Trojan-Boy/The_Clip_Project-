@@ -73,7 +73,7 @@ export function OllamaConfigFields({
       <div className="space-y-3">
         <Field
           label="Ollama Model"
-          hint="Select or type a model name. Qwen 2.5 14B is the safest default. Gemma 4 and Gemma 3 also work well with the local prompt-guided loop."
+          hint="Select an installed shared Ollama model. Qwen3-VL 2B/4B are candidates for 6GB VRAM; 8B may need CPU offload."
         >
           <ModelDropdown
             models={models}
@@ -121,7 +121,7 @@ export function OllamaConfigFields({
             className={`${inputClass} min-h-[60px] resize-y`}
             value={currentSystemPrompt}
             onChange={(event) => updateSystemPrompt(event.target.value)}
-            placeholder="You are an autonomous Paperclip agent..."
+            placeholder="You are an autonomous Kaleidoscope agent..."
           />
         </Field>
 
@@ -139,7 +139,7 @@ export function OllamaConfigFields({
           </p>
           <p>
             Make sure Ollama is running (<code>ollama serve</code>) and pull models first
-            (<code>ollama pull qwen2.5:14b</code>).
+            (<code>ollama pull qwen3-vl:2b</code> if not installed).
           </p>
           <p>
             Recommended local workers: <code>qwen2.5:14b</code>, <code>gemma4:latest</code>,{" "}
@@ -167,7 +167,7 @@ export function OllamaConfigFields({
 
       <Field
         label="Ollama Model"
-        hint="Select or type a model name. Qwen 2.5 14B is the safest default for autonomous local execution."
+        hint="Select an installed shared Ollama model. Confirm timing and correctness before unattended work."
       >
         <ModelDropdown
           models={models}
@@ -223,7 +223,7 @@ export function OllamaConfigFields({
           <code>ollama pull gemma4:latest</code>.
         </p>
         <p>
-          Paperclip uses a prompt-guided tool loop here, so Gemma models can still work even without
+          Kaleidoscope uses a prompt-guided tool loop here, so Gemma models can still work even without
           native function calling.
         </p>
       </div>

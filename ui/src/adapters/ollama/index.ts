@@ -15,6 +15,9 @@ function parseOllamaStdoutLine(line: string, ts: string): TranscriptEntry[] {
 function buildOllamaConfig(values: CreateConfigValues): Record<string, unknown> {
   const config: Record<string, unknown> = {};
   if (values.model) config.model = values.model;
+  if (values.modelProfiles) config.modelProfiles = values.modelProfiles;
+  if (Object.keys(values.envBindings ?? {}).length) config.env = values.envBindings;
+  if (values.model?.startsWith("qwen3-vl")) config.numCtx = 2048;
   if (values.baseUrl) config.baseUrl = values.baseUrl;
   if (values.systemPrompt) config.systemPrompt = values.systemPrompt;
   if (values.timeoutSec && values.timeoutSec > 0) config.timeoutSec = values.timeoutSec;
@@ -24,7 +27,7 @@ function buildOllamaConfig(values: CreateConfigValues): Record<string, unknown> 
 
 export const ollamaUIAdapter: UIAdapterModule = {
   type: "ollama",
-  label: "Ollama (Local)",
+  label: "Local model (Ollama)",
   parseStdoutLine: parseOllamaStdoutLine,
   ConfigFields: OllamaConfigFields,
   buildAdapterConfig: buildOllamaConfig,

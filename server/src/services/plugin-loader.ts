@@ -39,6 +39,7 @@ import type {
   PluginUiSlotDeclaration,
 } from "@paperclipai/shared";
 import { logger } from "../middleware/logger.js";
+import { serverVersion } from "../version.js";
 import { pluginManifestValidator } from "./plugin-manifest-validator.js";
 import { pluginCapabilityValidator } from "./plugin-capability-validator.js";
 import { pluginRegistryService } from "./plugin-registry.js";
@@ -48,6 +49,11 @@ import type { PluginJobScheduler } from "./plugin-job-scheduler.js";
 import type { PluginJobStore } from "./plugin-job-store.js";
 import type { PluginToolDispatcher } from "./plugin-tool-dispatcher.js";
 import type { PluginLifecycleManager } from "./plugin-lifecycle.js";
+
+/** Default to the same authoritative package version as the health route. */
+export function resolvePluginHostVersion(override?: string): string {
+  return override ?? serverVersion;
+}
 
 const execFileAsync = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -310,6 +316,9 @@ export interface PluginUiContributionMetadata {
 // ---------------------------------------------------------------------------
 
 export interface PluginLoader {
+  /** Runtime host version for compatibility discovery; no package operations. */
+  getHostVersion(): string | null;
+  checkMinimumHostVersion(manifest: PaperclipPluginManifestV1): string | null;
   /**
    * Discover all available plugins from configured sources.
    *
@@ -996,6 +1005,15 @@ export function pluginLoader(
   // -------------------------------------------------------------------------
 
   return {
+    getHostVersion: () => hostVersion ?? null,
+    checkMinimumHostVersion(manifest) {
+      const minimum = getMinimumHostVersion(manifest);
+      if (!minimum) return null;
+      if (!hostVersion) return "Host version unavailable; minimum version could not be checked";
+      return compareSemver(hostVersion, minimum) < 0
+        ? "Plugin requires host version " + minimum + " or newer; this host runs " + hostVersion
+        : null;
+    },
     // -----------------------------------------------------------------------
     // discoverAll
     // -----------------------------------------------------------------------

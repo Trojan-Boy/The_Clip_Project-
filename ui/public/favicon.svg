@@ -1,9 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round">
-  <style>
-    path { stroke: #18181b; }
-    @media (prefers-color-scheme: dark) {
-      path { stroke: #e4e4e7; }
-    }
-  </style>
-  <path stroke-width="2" d="m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><title>Kaleidoscope</title><desc>Six optical prism facets circle a central aperture.</desc><defs><linearGradient id="ink" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#272a4d"/><stop offset="1" stop-color="#141b31"/></linearGradient></defs><rect x="1" y="1" width="94" height="94" rx="23" fill="url(#ink)" stroke="#535777" stroke-width="1"/><path d="M49.83 13.05 77.35 28.94 60.87 46.19 53.70 36.32Z" fill="#e4ddff"/><path d="M49.83 13.05 60.87 46.19 53.70 36.32Z" fill="#a394f6"/><path d="M79.19 32.11 79.19 63.89 56.00 58.24 60.97 47.09Z" fill="#b8b6ff"/><path d="M79.19 32.11 56.00 58.24 60.97 47.09Z" fill="#7975e7"/><path d="M77.35 67.06 49.83 82.95 43.13 60.05 55.27 58.78Z" fill="#99c9ff"/><path d="M77.35 67.06 43.13 60.05 55.27 58.78Z" fill="#5995df"/><path d="M46.17 82.95 18.65 67.06 35.13 49.81 42.30 59.68Z" fill="#99f4e3"/><path d="M46.17 82.95 35.13 49.81 42.30 59.68Z" fill="#42bbac"/><path d="M16.81 63.89 16.81 32.11 40.00 37.76 35.03 48.91Z" fill="#a4b6ff"/><path d="M16.81 63.89 40.00 37.76 35.03 48.91Z" fill="#7774db"/><path d="M18.65 28.94 46.17 13.05 52.87 35.95 40.73 37.22Z" fill="#dcc5ff"/><path d="M18.65 28.94 52.87 35.95 40.73 37.22Z" fill="#9d80eb"/></svg>

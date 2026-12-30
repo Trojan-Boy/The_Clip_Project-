@@ -1,3 +1,6 @@
+import { parseMcpToolPolicy } from "@paperclipai/adapter-utils";
+import { discoverAntigravityMcpTools } from "@paperclipai/adapter-utils/server-utils";
+import { discoverAntigravityMcpConnections } from "@paperclipai/adapter-utils/mcp-connection-inventory";
 import { Router, type Request } from "express";
 import { generateKeyPairSync, randomUUID } from "node:crypto";
 import path from "node:path";
@@ -76,6 +79,8 @@ export function agentRoutes(db: Db) {
     cursor: "instructionsFilePath",
     pi_local: "instructionsFilePath",
     hermes_local: "instructionsFilePath",
+    coding_cli_local: "instructionsFilePath",
+    ollama: "instructionsFilePath",
   };
   const DEFAULT_MANAGED_INSTRUCTIONS_ADAPTER_TYPES = new Set(Object.keys(DEFAULT_INSTRUCTIONS_PATH_KEYS));
   const KNOWN_INSTRUCTIONS_PATH_KEYS = new Set(["instructionsFilePath", "agentsMdPath"]);
@@ -1810,6 +1815,34 @@ export function agentRoutes(db: Db) {
     res.json(result.bundle);
   });
 
+  // Board-controlled, provider-scoped MCP rules. No server commands or credentials are accepted.
+  router.get("/agents/:id/mcp-tools", async (req, res) => {
+    assertBoard(req);
+    const agent = await svc.getById(req.params.id as string);
+    if (!agent) throw notFound("Agent not found");
+    assertCompanyAccess(req, agent.companyId);
+    const config = asRecord(agent.adapterConfig) ?? {};
+    const supported = agent.adapterType === "coding_cli_local" && /(?:^|[\\/])agy(?:\.exe|\.cmd)?$/i.test(String(config.command ?? ""));
+    const policy = config.mcpToolPolicy == null ? null : parseMcpToolPolicy(config.mcpToolPolicy);
+    res.json({ supported, policy, tools: supported ? await discoverAntigravityMcpTools() : [], connections: supported ? await discoverAntigravityMcpConnections() : null });
+  });
+
+  router.patch("/agents/:id/mcp-tools", async (req, res) => {
+    assertBoard(req);
+    const agent = await svc.getById(req.params.id as string);
+    if (!agent) throw notFound("Agent not found");
+    assertCompanyAccess(req, agent.companyId);
+    const config = asRecord(agent.adapterConfig) ?? {};
+    if (agent.adapterType !== "coding_cli_local" || !/(?:^|[\\/])agy(?:\.exe|\.cmd)?$/i.test(String(config.command ?? ""))) throw unprocessable("Per-session MCP permission rules currently support the Antigravity CLI adapter only.");
+    let policy;
+    try { policy = req.body?.policy === null ? null : parseMcpToolPolicy(req.body?.policy); }
+    catch (err) { throw unprocessable(err instanceof Error ? err.message : "Invalid MCP tool policy"); }
+    const actor = getActorInfo(req);
+    await svc.update(agent.id, { adapterConfig: { ...config, mcpToolPolicy: policy } }, { recordRevision: { createdByAgentId: actor.agentId, createdByUserId: actor.actorType === "user" ? actor.actorId : null, source: "patch" } });
+    await logActivity(db, { companyId: agent.companyId, actorType: actor.actorType, actorId: actor.actorId, agentId: actor.agentId, runId: actor.runId, action: "agent.mcp_policy_updated", entityType: "agent", entityId: agent.id, details: { mode: policy?.mode ?? "unmanaged", rules: policy?.rules.length ?? 0 } });
+    res.json({supported: true, policy, tools: await discoverAntigravityMcpTools(), connections: await discoverAntigravityMcpConnections()});
+  });
+
   router.patch("/agents/:id", validate(updateAgentSchema), async (req, res) => {
     const id = req.params.id as string;
     const existing = await svc.getById(id);
@@ -1826,6 +1859,15 @@ export function agentRoutes(db: Db) {
 
     const patchData = { ...(req.body as Record<string, unknown>) };
     const replaceAdapterConfig = patchData.replaceAdapterConfig === true;
+    const priorPolicy = (asRecord(existing.adapterConfig) ?? {}).mcpToolPolicy;
+    const proposedConfig = asRecord(patchData.adapterConfig);
+    const policySupplied = proposedConfig && Object.prototype.hasOwnProperty.call(proposedConfig, "mcpToolPolicy");
+    if (policySupplied) {
+      assertBoard(req);
+      try { proposedConfig.mcpToolPolicy = proposedConfig.mcpToolPolicy == null ? null : parseMcpToolPolicy(proposedConfig.mcpToolPolicy); }
+      catch (err) { throw unprocessable(err instanceof Error ? err.message : "Invalid MCP policy"); }
+    }
+    if (priorPolicy != null && (replaceAdapterConfig || Object.prototype.hasOwnProperty.call(patchData, "adapterType") || (proposedConfig && ["command", "args", "env", "cwd", "lockWorkingDirectory"].some((key) => Object.prototype.hasOwnProperty.call(proposedConfig, key))))) assertBoard(req);
     delete patchData.replaceAdapterConfig;
     if (Object.prototype.hasOwnProperty.call(patchData, "adapterConfig")) {
       const adapterConfig = asRecord(patchData.adapterConfig);

@@ -1,6 +1,6 @@
-# Paperclip
+# Kaleidoscope
 
-Paperclip is a local-first control plane for AI-agent companies. It coordinates companies, agents, issues, approvals, costs, secrets, plugins, and adapter-backed agent runs from one board UI.
+Kaleidoscope is a local-first control plane for AI-agent companies. It coordinates companies, agents, issues, approvals, costs, secrets, plugins, and adapter-backed agent runs from one board UI. Built on the open-source Paperclip project; existing internal names remain for compatibility.
 
 ## Architecture at a Glance
 

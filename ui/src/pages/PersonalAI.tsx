@@ -163,7 +163,7 @@ export function PersonalAI() {
               <p className="text-sm text-destructive">{daemonHealth.error instanceof Error ? daemonHealth.error.message : "Daemon check failed"}</p>
             )}
             <div className="rounded-md bg-muted/40 p-3 text-xs text-muted-foreground">
-              Action order: Paperclip API, browser DOM, accessibility tree, screenshot vision, desktop mouse/keyboard fallback.
+              Action order: Kaleidoscope API, browser DOM, accessibility tree, screenshot vision, desktop mouse/keyboard fallback.
             </div>
           </CardContent>
         </Card>

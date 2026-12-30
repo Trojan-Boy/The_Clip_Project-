@@ -333,6 +333,7 @@ export interface CreateConfigValues {
   promptTemplate: string;
   model: string;
   apiKey?: string;
+  modelProfiles?: Partial<Record<"ollama" | "openrouter", { model?: string; baseUrl?: string; credentialSecretId?: string; credentialVersion?: "latest" | number }>>;
   baseUrl?: string;
   systemPrompt?: string;
   timeoutSec?: number;

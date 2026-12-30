@@ -886,3 +886,18 @@ const server = await startPluginDevServer({ rootDir: process.cwd() });
 Dev server endpoints:
 - `GET /__paperclip__/health` returns `{ ok, rootDir, uiDir }`
 - `GET /__paperclip__/events` streams `reload` SSE events on UI build changes
+
+## Plugin compatibility preflight (Clip backport)
+
+The SDK exports `getPluginSdkCompatibility()` and `validatePluginManifest(input)` for
+manifest-only, side-effect-free checks. The host exposes board-only
+`GET /api/plugins/compatibility` and `POST /api/plugins/compatibility/check` with
+`{ "manifest": { ... } }`. Plugin Manager provides the same check before an operator
+decides whether to install anything.
+
+This is an API-v1 compatible backport of the compatibility-discovery concept in
+[upstream Paperclip plugin spec §29.3](https://github.com/paperclipai/paperclip/blob/master/doc/plugins/PLUGIN_SPEC.md).
+It deliberately does not import newer runtime, database migrations or unsupported
+connector providers. An accepted manifest is not a trust decision: package
+availability, entry point files, signatures, configuration, runtime behavior and
+authorization still require independent review.

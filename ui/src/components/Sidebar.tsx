@@ -13,6 +13,7 @@ import {
   Settings,
   GitBranch,
   MousePointer2,
+  Puzzle,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { SidebarSection } from "./SidebarSection";
@@ -49,9 +50,10 @@ export function Sidebar() {
   };
 
   return (
-    <aside className="w-60 h-full min-h-0 border-r border-border bg-background flex flex-col">
+    <aside className="w-60 h-full min-h-0 border-r border-sidebar-border bg-sidebar flex flex-col">
+      <div className="px-4 pt-4 pb-1"><span className="text-lg font-semibold tracking-[-0.045em]">Kaleidoscope</span><p className="mt-1 text-[10px] font-medium uppercase tracking-[0.15em] text-muted-foreground">Agent control plane</p></div>
       {/* Top bar: Company name (bold) + Search — aligned with top sections (no visible border) */}
-      <div className="flex items-center gap-1 px-3 h-12 shrink-0">
+      <div className="flex items-center gap-1 mx-3 px-2 h-11 shrink-0 mb-1 rounded-md bg-card border border-border">
         {selectedCompany?.brandColor && (
           <div
             className="w-4 h-4 rounded-sm shrink-0 ml-1"
@@ -65,7 +67,7 @@ export function Sidebar() {
           variant="ghost"
           size="icon-sm"
           className="text-muted-foreground shrink-0"
-          onClick={openSearch}
+          onClick={openSearch} aria-label="Search"
         >
           <Search className="h-4 w-4" />
         </Button>
@@ -76,7 +78,7 @@ export function Sidebar() {
           {/* New Issue button aligned with nav items */}
           <button
             onClick={() => openNewIssue()}
-            className="flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-muted-foreground hover:bg-accent/50 hover:text-foreground transition-colors"
+            className="flex items-center gap-2.5 px-3 py-2 text-[13px] font-semibold rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors mb-2"
           >
             <SquarePen className="h-4 w-4 shrink-0" />
             <span className="truncate">New Issue</span>
@@ -91,6 +93,7 @@ export function Sidebar() {
             alert={inboxBadge.failedRuns > 0}
           />
           <SidebarNavItem to="/personal-ai" label="Personal AI" icon={MousePointer2} textBadge="New" />
+          <SidebarNavItem to="/plugins-marketplace" label="Plugins" icon={Puzzle} />
           <PluginSlotOutlet
             slotTypes={["sidebar"]}
             context={pluginContext}

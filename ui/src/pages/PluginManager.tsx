@@ -60,6 +60,85 @@ function getPluginErrorSummary(plugin: PluginRecord): string {
  * @see PluginSettings — linked from the Settings icon on each plugin row.
  * @see doc/plugins/PLUGIN_SPEC.md §3 — Plugin Lifecycle for status semantics.
  */
+/** Manifest-only plugin compatibility preflight. Does not install or grant access. */
+function PluginCompatibilityPanel() {
+  const [manifestText, setManifestText] = useState("");
+  const [parseError, setParseError] = useState<string | null>(null);
+  const compatibility = useQuery({
+    queryKey: ["plugins", "compatibility"],
+    queryFn: pluginsApi.compatibility,
+  });
+  const preflight = useMutation({
+    mutationFn: pluginsApi.checkCompatibility,
+  });
+  const checkManifest = () => {
+    setParseError(null);
+    preflight.reset();
+    try {
+      const input: unknown = JSON.parse(manifestText);
+      preflight.mutate(input);
+    } catch {
+      setParseError("Enter valid JSON. Do not paste secrets.");
+    }
+  };
+  return (
+    <section className="space-y-3 rounded-lg border bg-card p-4">
+      <h2 className="text-base font-semibold">Plugin SDK compatibility</h2>
+      <p className="text-sm text-muted-foreground">
+        Check a plugin manifest before installing it. No package is downloaded, run, or authorized by this check.
+      </p>
+      {compatibility.isLoading && <p className="text-sm text-muted-foreground">Checking host compatibility...</p>}
+      {compatibility.isError && <p className="text-sm text-destructive">Compatibility service unavailable.</p>}
+      {compatibility.data && (
+        <div className="space-y-2">
+          <div className="flex flex-wrap gap-2">
+            <Badge variant="outline">Host {compatibility.data.hostVersion ?? "unknown"}</Badge>
+            <Badge variant="outline">API {compatibility.data.supportedApiVersions.join(", ")}</Badge>
+            <Badge variant="outline">SDK {compatibility.data.sdkRange}</Badge>
+          </div>
+          <details>
+            <summary className="cursor-pointer text-sm">Supported capabilities ({compatibility.data.capabilities.length})</summary>
+            <div className="mt-2 flex flex-wrap gap-1">
+              {compatibility.data.capabilities.map((capability) => <Badge key={capability} variant="outline">{capability}</Badge>)}
+            </div>
+          </details>
+        </div>
+      )}
+      <Label htmlFor="plugin-manifest-preflight">Plugin manifest JSON (not credentials)</Label>
+      <textarea
+        id="plugin-manifest-preflight"
+        value={manifestText}
+        onChange={(event) => {
+          setManifestText(event.target.value);
+          setParseError(null);
+          preflight.reset();
+        }}
+        rows={6}
+        maxLength={100000}
+        className="w-full rounded-md border bg-background p-3 font-mono text-xs"
+        placeholder='{"id":"example.plugin","apiVersion":1,...}'
+      />
+      <Button variant="outline" size="sm" disabled={!manifestText.trim() || preflight.isPending} onClick={checkManifest}>
+        {preflight.isPending ? "Checking..." : "Check manifest"}
+      </Button>
+      {parseError && <p className="text-sm text-destructive">{parseError}</p>}
+      {preflight.isError && <p className="text-sm text-destructive">Manifest check failed; nothing was installed.</p>}
+      {preflight.data && (
+        <div className="space-y-2 text-sm" role="status">
+          <Badge variant="outline">{preflight.data.compatible ? "Manifest checks passed" : "Incompatible manifest"}</Badge>
+          {preflight.data.errors.length > 0 && (
+            <ul className="list-disc pl-5 text-destructive">
+              {preflight.data.errors.map((error, index) => <li key={index}>{error.path || "manifest"}: {error.message}</li>)}
+            </ul>
+          )}
+          {preflight.data.capabilities.length > 0 && <p>Requested capabilities: {preflight.data.capabilities.join(", ")}</p>}
+          <p className="text-muted-foreground">Passing preflight does not verify package trust, availability, or runtime behavior.</p>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function PluginManager() {
   const { selectedCompany } = useCompany();
   const { setBreadcrumbs } = useBreadcrumbs();
@@ -163,7 +242,7 @@ export function PluginManager() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Puzzle className="h-6 w-6 text-muted-foreground" />
-          <h1 className="text-xl font-semibold">Plugin Manager</h1>
+          <h1 className="text-xl font-semibold">System Plugins</h1>
         </div>
         
         <Dialog open={installDialogOpen} onOpenChange={setInstallDialogOpen}>
@@ -216,10 +295,13 @@ export function PluginManager() {
         </div>
       </div>
 
+      <PluginCompatibilityPanel />
+
       <section className="space-y-3">
         <div className="flex items-center gap-2">
           <FlaskConical className="h-5 w-5 text-muted-foreground" />
           <h2 className="text-base font-semibold">Available Plugins</h2>
+          <Button variant="outline" size="sm" asChild><Link to="/plugins-marketplace">Browse marketplace</Link></Button>
           <Badge variant="outline">Examples</Badge>
         </div>
 
@@ -235,10 +317,7 @@ export function PluginManager() {
           <ul className="divide-y rounded-md border bg-card">
             {examples.map((example) => {
               const installedPlugin = installedByPackageName.get(example.packageName);
-              const installPending =
-                installMutation.isPending &&
-                installMutation.variables?.isLocalPath &&
-                installMutation.variables.packageName === example.localPath;
+
 
               return (
                 <li key={example.packageName}>
@@ -281,17 +360,10 @@ export function PluginManager() {
                           </Button>
                         </>
                       ) : (
-                        <Button
-                          size="sm"
-                          disabled={installPending || installMutation.isPending}
-                          onClick={() =>
-                            installMutation.mutate({
-                              packageName: example.localPath,
-                              isLocalPath: true,
-                            })
-                          }
-                        >
-                          {installPending ? "Installing..." : "Install Example"}
+                        <Button size="sm" variant="outline" asChild>
+                          <Link to={`/plugins-marketplace/${encodeURIComponent(example.pluginKey)}`}>
+                            {example.buildState === "compiled" ? "Review install" : "Build required"}
+                          </Link>
                         </Button>
                       )}
                     </div>

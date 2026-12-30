@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import { parseMcpToolPolicy, compileAntigravityMcpSettings } from '../packages/adapter-utils/src/mcp-tool-policy.ts';
+const block=compileAntigravityMcpSettings({mode:'block_all',rules:[]});
+assert(block.permissions.deny.includes('mcp(*)')); assert.equal(block.permissions.allow.length,0);
+const policy={mode:'review_unlisted',rules:[{server:'fixture',tool:'read',access:'allow'},{server:'fixture',tool:'mutate',access:'deny'},{server:'fixture',tool:'lookup',access:'review'}]};
+const p=compileAntigravityMcpSettings(policy,[{server:'fixture',tool:'read'},{server:'fixture',tool:'mutate'},{server:'fixture',tool:'lookup'},{server:'fixture',tool:'unassigned'},{server:'other',tool:'search'}]);
+assert.deepEqual(p.permissions.allow,['mcp(fixture/read)']); assert.deepEqual(p.permissions.ask,['mcp(fixture/lookup)']); assert(p.permissions.deny.includes('mcp(fixture/mutate)')); assert(p.permissions.deny.includes('mcp(fixture/unassigned)')); assert(p.permissions.deny.includes('mcp(other/search)')); assert.equal(p.toolPermission,'request-review'); assert.equal(p.enableTerminalSandbox,true); assert.equal(p.allowNonWorkspaceAccess,false);
+assert.throws(()=>parseMcpToolPolicy({mode:'review_unlisted',rules:[{server:'*',tool:'*',access:'allow'}]}));
+assert.throws(()=>parseMcpToolPolicy({mode:'review_unlisted',rules:[{server:'fixture',tool:'read)',access:'allow'}]}));
+assert.throws(()=>parseMcpToolPolicy({mode:'review_unlisted',rules:[...policy.rules,policy.rules[0]]}));
+assert.throws(()=>parseMcpToolPolicy({mode:'unrestricted',rules:[]}));
+console.log('MCP tool policy: deny all, explicit allow/review/deny, unassigned deny, malformed rules rejected.');

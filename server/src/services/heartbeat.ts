@@ -1,3 +1,4 @@
+import { prepareAssignedIssueContext } from "@paperclipai/adapter-utils";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { execFile as execFileCallback } from "node:child_process";
@@ -2085,6 +2086,10 @@ export function heartbeatService(db: Db) {
             id: issues.id,
             identifier: issues.identifier,
             title: issues.title,
+            companyId: issues.companyId,
+            description: issues.description,
+            status: issues.status,
+            priority: issues.priority,
             projectId: issues.projectId,
             projectWorkspaceId: issues.projectWorkspaceId,
             executionWorkspaceId: issues.executionWorkspaceId,
@@ -2702,12 +2707,17 @@ export function heartbeatService(db: Db) {
           "local agent jwt secret missing or invalid; running without injected PAPERCLIP_API_KEY",
         );
       }
+      const adapterContext = { ...context };
+      delete adapterContext.paperclipAssignedIssue;
+      // Only forward the task record confirmed by the server as belonging to this agent and company.
+      const verifiedAssignedIssue = issueId ? prepareAssignedIssueContext(issueContext, agent.companyId, agent.id, issueId) : null;
+      if (verifiedAssignedIssue && agent.adapterType === "coding_cli_local") adapterContext.paperclipAssignedIssue = verifiedAssignedIssue;
       const adapterResult = await adapter.execute({
         runId: run.id,
         agent,
         runtime: runtimeForAdapter,
         config: runtimeConfig,
-        context,
+        context: adapterContext,
         onLog,
         onMeta: onAdapterMeta,
         onSpawn: async (meta) => {
@@ -2715,6 +2725,19 @@ export function heartbeatService(db: Db) {
         },
         authToken: authToken ?? undefined,
       });
+      // Publish the bounded CLI response to the same assigned issue, not as a done status.
+      if (agent.adapterType === "coding_cli_local" && verifiedAssignedIssue && typeof adapterResult.summary === "string" && adapterResult.summary.trim()) {
+        try {
+          const stillAssigned = await db.select({ id: issues.id }).from(issues).where(and(eq(issues.id, verifiedAssignedIssue.id), eq(issues.companyId, agent.companyId), eq(issues.assigneeAgentId, agent.id))).then((r) => r.length > 0);
+          if (stillAssigned) {
+            const raw = adapterResult.summary.slice(0, 2000);
+            const safe = (authToken ? raw.split(authToken).join("[REDACTED]") : raw).replace(/\b(Bearer\s+)[A-Za-z0-9_.-]+/gi, "$1[REDACTED]");
+            await issuesSvc.addComment(verifiedAssignedIssue.id, `### Agent run response (${adapterResult.exitCode === 0 ? "returned" : "blocked or failed"})\n\n${safe}\n\nRun: ${run.id}. This response is not independent verification or automatic issue completion.`, { agentId: agent.id });
+          }
+        } catch (error) {
+          await onLog("stderr", `[paperclip] Could not attach assigned issue run response: ${error instanceof Error ? error.message : String(error)}\n`);
+        }
+      }
       const adapterManagedRuntimeServices = adapterResult.runtimeServices
         ? await persistAdapterManagedRuntimeServices({
             db,

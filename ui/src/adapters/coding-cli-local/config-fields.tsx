@@ -30,6 +30,14 @@ export function CodingCliLocalConfigFields({
 }: AdapterConfigFieldsProps) {
   return (
     <>
+      <div className="rounded-md border border-border p-3 text-xs space-y-1">
+        <strong>Antigravity (existing CLI login)</strong>
+        <p>Install the official agy CLI, sign in interactively, then test the environment. Clip never copies your account token. The preset uses a sandbox, bounded one-shot run and default permissions. Codex and Claude Code have separate adapters.</p>
+        <button type="button" className="rounded border border-border px-2 py-1" onClick={() => {
+          if (isCreate) set?.({ command: "agy", args: "", timeoutSec: 330 });
+          else { mark("adapterConfig", "command", "agy"); mark("adapterConfig", "args", []); mark("adapterConfig", "timeoutSec", 330); }
+        }}>Use Antigravity preset</button>
+      </div>
       <Field label="Command" hint="Local coding CLI executable (e.g. codex, cursor-agent, custom binary).">
         <DraftInput
           value={
@@ -47,6 +55,11 @@ export function CodingCliLocalConfigFields({
           placeholder="e.g. codex"
         />
       </Field>
+      <Field label="Antigravity model (optional)" hint="Use an exact slug from agy models. Blank uses your signed-in CLI default.">
+        <DraftInput value={isCreate ? values!.model : eff("adapterConfig", "model", String(config.model ?? ""))}
+          onCommit={(v) => isCreate ? set!({ model: v }) : mark("adapterConfig", "model", v || "")}
+          immediate className={inputClass} placeholder="CLI default" />
+      </Field>
       <Field label="Args (comma-separated)" hint={help.args}>
         <DraftInput
           value={
@@ -61,7 +74,7 @@ export function CodingCliLocalConfigFields({
           }
           immediate
           className={inputClass}
-          placeholder="e.g. run, --json, --yolo"
+          placeholder="Optional arguments for other coding CLIs"
         />
       </Field>
     </>

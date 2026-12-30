@@ -1,3 +1,4 @@
+import { readConfiguredAgentInstructions } from "@paperclipai/adapter-utils/agent-instructions";
 import type {
   AdapterEnvironmentTestContext,
   AdapterEnvironmentTestResult,
@@ -135,6 +136,19 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     .replace(/\{\{agent\.companyId\}\}/g, agent.companyId);
 
   const systemPrompt = resolveSystemPrompt(model, config);
+  let agentInstructions: string;
+  try {
+    agentInstructions = await readConfiguredAgentInstructions(config);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    await onLog("stderr", `[paperclip:ollama] Could not load saved agent instructions: ${reason}\n`);
+    return {
+      exitCode: 1, signal: null, timedOut: false,
+      errorCode: "instructions_read_failed",
+      errorMessage: "Could not load saved agent instructions. Check the Instructions tab and save a readable entry file before retrying.",
+      model, provider: "ollama",
+    };
+  }
 
   const enrichedContext = await buildEnrichedContext(
     context as Record<string, unknown> | undefined,
@@ -149,7 +163,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   );
 
   const initialMessages: ChatMessage[] = [];
-  const fullSystemPrompt = [systemPrompt, enrichedContext].filter(Boolean).join("\n\n");
+  const fullSystemPrompt = [systemPrompt, agentInstructions, enrichedContext].filter(Boolean).join("\n\n");
   if (fullSystemPrompt) {
     initialMessages.push({ role: "system", content: fullSystemPrompt });
   }
@@ -331,12 +345,11 @@ export async function testEnvironment(
         message: `Ollama is running at ${baseUrl} with ${modelNames.length} model(s) available`,
       });
 
-      const baseModelName = model.split(":")[0];
       const modelAvailable = modelNames.some(
-        (name) => name === model || name.startsWith(`${baseModelName}:`) || name === `${model}:latest`,
+        (name) => name === model || name === `${model}:latest`,
       );
 
-      if (!modelAvailable && modelNames.length > 0) {
+      if (!modelAvailable) {
         checks.push({
           code: "ollama_model_not_pulled",
           level: "warn",

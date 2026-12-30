@@ -10,6 +10,7 @@ import type {
 import type { AdapterModel } from "../api/agents";
 import { agentsApi } from "../api/agents";
 import { secretsApi } from "../api/secrets";
+import { LOCAL_QWEN_MODEL, preserveModelProfile, switchModelEnvironment, type ModelMode, type ModelProfiles } from "./agent-model-profiles";
 import { assetsApi } from "../api/assets";
 import {
   DEFAULT_CODEX_LOCAL_BYPASS_APPROVALS_AND_SANDBOX,
@@ -372,6 +373,8 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
     mark: mark as (group: "adapterConfig", field: string, value: unknown) => void,
     models,
     hideInstructionsFile,
+    companySecrets: availableSecrets,
+    onCreateCompanySecret: async (name: string, value: string) => createSecret.mutateAsync({ name, value }),
   };
 
   // Section toggle state — advanced always starts collapsed
@@ -600,14 +603,40 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
                     } else if (t === "openrouter") {
                       nextValues.model = "google/gemini-2.5-flash";
                     } else if (t === "ollama") {
-                      nextValues.model = "llama3.3";
+                      nextValues.model = LOCAL_QWEN_MODEL;
+                    } else if (t === "coding_cli_local") {
+                      nextValues.command = "agy";
+                      nextValues.timeoutSec = 330;
                     } else if (t === "opencode_local") {
                       nextValues.model = "";
+                    }
+                    if ((t === "ollama" || t === "openrouter") &&
+                        isCreate && (props.values.adapterType === "ollama" || props.values.adapterType === "openrouter") &&
+                        props.values.adapterType !== t) {
+                      const switched = preserveModelProfile(props.values.adapterType as ModelMode, t,
+                        { model: props.values.model, baseUrl: props.values.baseUrl }, props.values.modelProfiles);
+                      nextValues.model = switched.model;
+                      nextValues.baseUrl = switched.baseUrl;
+                      const environment = switchModelEnvironment(props.values.envBindings, t as ModelMode, switched.profiles);
+                      nextValues.modelProfiles = environment.profiles;
+                      nextValues.envBindings = environment.env;
+                      nextValues.systemPrompt = props.values.systemPrompt;
+                      nextValues.promptTemplate = props.values.promptTemplate;
                     }
                     set!(nextValues);
                   } else {
                     // Clear all adapter config and explicitly blank out model + effort/mode keys
                     // so the old adapter's values don't bleed through via eff()
+                    const paired = (t === "ollama" || t === "openrouter") &&
+                      (adapterType === "ollama" || adapterType === "openrouter") && adapterType !== t
+                      ? preserveModelProfile(adapterType as ModelMode, t as ModelMode,
+                        { model: eff("adapterConfig", "model", String(config.model ?? "")),
+                          baseUrl: eff("adapterConfig", "baseUrl", String(config.baseUrl ?? "")) },
+                        eff("adapterConfig", "modelProfiles", (config.modelProfiles ?? {}) as ModelProfiles)) : null;
+                    const pairedEnv = paired
+                      ? switchModelEnvironment(eff("adapterConfig", "env", (config.env ?? {}) as Record<string, unknown>),
+                          t as ModelMode, paired.profiles)
+                      : null;
                     setOverlay((prev) => ({
                       ...prev,
                       adapterType: t,
@@ -622,8 +651,18 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
                             : t === "openrouter"
                               ? "google/gemini-2.5-flash"
                             : t === "ollama"
-                              ? "llama3.3"
+                              ? LOCAL_QWEN_MODEL
                             : "",
+                        ...(t === "ollama" ? { numCtx: 2048 } : {}),
+                        ...(t === "coding_cli_local" ? { command: "agy", args: [], timeoutSec: 330, promptArg: "-p" } : {}),
+                        ...(paired ? {
+                          model: paired.model,
+                          baseUrl: paired.baseUrl,
+                          modelProfiles: pairedEnv?.profiles ?? paired.profiles,
+                          ...(t === "ollama" && paired.model.startsWith("qwen3-vl") ? { numCtx: 2048 } : {}),
+                          env: pairedEnv?.env ?? {},
+                          systemPrompt: eff("adapterConfig", "systemPrompt", config.systemPrompt ?? ""),
+                        } : {}),
                         effort: "",
                         modelReasoningEffort: "",
                         variant: "",
@@ -1031,7 +1070,7 @@ function AdapterEnvironmentResult({ result }: { result: AdapterEnvironmentTestRe
   );
 }
 
-const ENABLED_ADAPTER_TYPES = new Set(["claude_local", "codex_local", "gemini_local", "opencode_local", "pi_local", "cursor", "hermes_local", "openrouter", "ollama"]);
+const ENABLED_ADAPTER_TYPES = new Set(["claude_local", "codex_local", "gemini_local", "opencode_local", "pi_local", "cursor", "hermes_local", "openrouter", "ollama", "coding_cli_local"]);
 
 /** Display list includes all real adapter types plus UI-only coming-soon entries. */
 const ADAPTER_DISPLAY_LIST: { value: string; label: string; comingSoon: boolean }[] = [

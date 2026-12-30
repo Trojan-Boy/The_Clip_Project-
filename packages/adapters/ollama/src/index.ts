@@ -23,6 +23,9 @@ export const HIGH_CONFIDENCE_MODELS = [
 export const TOOL_CAPABLE_MODELS = HIGH_CONFIDENCE_MODELS;
 
 export const models = [
+  { id: "qwen3-vl:2b", label: "Qwen3-VL 2B (small candidate, pull first)" },
+  { id: "qwen3-vl:4b", label: "Qwen3-VL 4B (balanced candidate, pull first)" },
+  { id: "qwen3-vl:8b", label: "Qwen3-VL 8B (larger candidate, may offload to CPU)" },
   { id: "qwen2.5:14b", label: "Qwen 2.5 14B (best overall local worker)" },
   { id: "qwen2.5:7b", label: "Qwen 2.5 7B (lighter worker)" },
   { id: "qwen2.5:32b", label: "Qwen 2.5 32B (strongest Qwen local worker)" },
